@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Find your nearest SWA Diamonds store</title><meta name="description" content="Enter your pincode or town to see the nearest SWA Diamonds showroom and partner jewellers.">
+<style>
+*{box-sizing:border-box}body{margin:0;font:17px/1.5 Georgia,serif;color:#24312d;background:#fff}
+main{max-width:760px;margin:auto;padding:48px 20px}h1{font-size:34px;line-height:1.2;margin:0 0 20px;color:#0f3d33}h2{font-size:22px;margin:36px 0 4px;color:#0f3d33}
+label{display:block;margin-bottom:8px}form{display:flex;gap:10px;flex-wrap:wrap}input{flex:1;min-width:200px;font:20px system-ui,sans-serif;padding:13px;border:2px solid #0f5c4a;border-radius:4px;color:#24312d;background:#fff}
+button{font:16px system-ui,sans-serif;padding:13px 18px;border:2px solid #0f5c4a;border-radius:4px;background:#0f5c4a;color:#fff;cursor:pointer}button.alt{background:#fff;color:#0f5c4a}
+#gps{margin-top:10px}#alt button{padding:6px 12px;margin:0 8px 8px 0;font-size:15px}:focus-visible{outline:3px solid #8fc7b7;outline-offset:2px}
+#msg{min-height:1.5em}ul{list-style:none;margin:0;padding:0}li{padding:18px 0;border-bottom:1px solid #d5dedb}.top{display:flex;justify-content:space-between;gap:16px}.top b{font-size:19px}.top span{white-space:nowrap;color:#0f5c4a;font-weight:bold}
+li p{margin:4px 0;color:#51605b}.go{display:flex;gap:20px;flex-wrap:wrap;margin-top:8px}a{color:#0f5c4a}footer{margin-top:36px;color:#51605b;font-size:15px}
+@media(max-width:480px){.top{display:block}.top b{display:block}}
+</style></head><body><main>
+<h1>Find your nearest SWA Diamonds store</h1>
+<form id="f"><div style="flex-basis:100%"><label for="q" style="margin:0">Pincode or town</label></div><input id="q" autocomplete="postal-code" placeholder="673638 or Kondotty"><button>Find stores</button></form>
+<button id="gps" class="alt" type="button">Use my location</button>
+<p id="msg" aria-live="polite"></p><div id="alt"></div><div id="r"></div>
+<footer>Distances are straight-line estimates. Call the store before you travel. Pincode data: Department of Posts, Government of India (data.gov.in, GODL-India), cleaned by the @devzoy/indian-pincode project, and GeoNames (CC BY 4.0).</footer>
+</main><script type="module">
+import { findPlaces, nearest, distanceText, mapsLink } from "./finder.js";
+const $ = (id) => document.getElementById(id);
+const el = (tag, text, props = {}) => Object.assign(document.createElement(tag), { textContent: text }, props);
+const load = async (f) => { const r = await fetch(f); if (!r.ok) throw new Error(f); return r.json(); };
+const ready = Promise.all([load("stores.json"), load("places.json")]);
+ready.catch(() => {});
+function card(s) {
+  const li = el("li", ""), top = el("div", "", { className: "top" }), go = el("div", "", { className: "go" });
+  top.append(el("b", s.name), el("span", distanceText(s.km)));
+  li.append(top, el("p", s.address));
+  const extra = [s.hours && "Open " + s.hours, s.tag].filter(Boolean).join(" · ");
+  if (extra) li.append(el("p", extra));
+  if (s.phone) go.append(el("a", "Call " + s.phone, { href: "tel:" + s.phone }), el("a", "WhatsApp", { href: "https://wa.me/" + s.phone.slice(1) }));
+  go.append(el("a", "Open in Google Maps", { href: mapsLink(s) }));
+  li.append(go); return li;
+}
+function show(stores, at, label) {
+  $("msg").textContent = "Stores near " + label;
+  $("r").replaceChildren();
+  for (const [title, kind, n] of [["SWA Diamonds showrooms", "showroom", 3], ["Partner jewellers", "partner", 5]]) {
+    const ul = el("ul", ""); ul.append(...nearest(stores, at, kind, n).map(card)); $("r").append(el("h2", title), ul);
+  }
+}
+const clear = (m) => { $("msg").textContent = m; $("alt").replaceChildren(); $("r").replaceChildren(); };
+const full = (p) => p.name + (p.area ? ", " + p.area : "");
+async function run() {
+  const q = $("q").value.trim();
+  if (!q) return clear("Enter a pincode or a town name.");
+  let stores, places;
+  try { [stores, places] = await ready; } catch { return clear("The store list could not be loaded. Refresh the page to try again."); }
+  const found = findPlaces(places, q);
+  if (!found.length) return clear("That place was not found. Try a pincode, or the name of a bigger town nearby.");
+  const pick = (p) => {
+    show(stores, p, full(p));
+    const others = found.filter((o) => o !== p);
+    $("alt").replaceChildren(...(others.length ? [el("p", "Meant a different place?")] : []), ...others.map((o) => el("button", full(o), { type: "button", className: "alt", onclick: () => pick(o) })));
+  };
+  pick(found[0]);
+}
+$("f").addEventListener("submit", (e) => { e.preventDefault(); run(); });
+$("gps").addEventListener("click", () => {
+  if (!navigator.geolocation) return clear("This browser cannot share your location. Enter a pincode instead.");
+  clear("Finding your location…");
+  navigator.geolocation.getCurrentPosition(async (p) => {
+    try { const [stores] = await ready; show(stores, { lat: p.coords.latitude, lon: p.coords.longitude }, "you"); }
+    catch { clear("The store list could not be loaded. Refresh the page to try again."); }
+  }, () => clear("Your location was not shared. Enter a pincode or town instead."), { timeout: 10000, maximumAge: 300000 });
+});
+</script></body></html>
