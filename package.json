@@ -1,0 +1,8 @@
+{
+  "name": "store-finder",
+  "version": "0.1.0",
+  "description": "Enter an Indian pincode or town, see the nearest stores. No API key.",
+  "type": "module",
+  "license": "MIT",
+  "scripts": { "test": "node --test", "start": "npx --yes serve site" }
+}
