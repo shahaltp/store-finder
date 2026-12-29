@@ -1,5 +1,7 @@
 # Store Finder
 
+**[Try it live](https://shahaltp.github.io/store-finder/)**
+
 Enter an Indian pincode or town and see the nearest stores, with phone, WhatsApp and map links. No API key, no server. The search runs in the browser, so a visitor's location is never sent anywhere.
 
 It is set up for [SWA Diamonds](https://swadiamonds.com): 25 showrooms in India and the UAE, and 302 partner jewellers.
